@@ -1,0 +1,130 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String    @id @default(uuid())
+  walletAddress String    @unique
+  role          String    // "STUDENT", "ISSUER", "EMPLOYER", "ADMIN"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  profile       Profile?
+  issuer        Issuer?
+  auditLogs     AuditLog[]
+}
+
+model Profile {
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  headline        String?
+  bio             String?
+  avatar          String?
+  location        String?
+  visibility     String    @default("PUBLIC") // "PUBLIC", "PRIVATE", "LINK_ONLY"
+  reputationScore Int      @default(50)
+  skills         Skill[]
+  projects       Project[]
+  experiences    Experience[]
+}
+
+model Skill {
+  id              String   @id @default(uuid())
+  profileId       String
+  profile         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name            String
+  confidenceScore Int      @default(0)
+  evidenceSources String   // JSON string of certificates, projects, or issuer validations
+  createdAt       DateTime @default(now())
+}
+
+model Issuer {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  logo            String?
+  website         String?
+  isVerified      Boolean  @default(false)
+  description     String?
+  authorizedStaff String   @default("[]") // JSON array of wallet addresses
+  type            String   @default("UNIVERSITY") // "UNIVERSITY", "COLLEGE", "COMPANY", "TRAINING_INSTITUTE"
+  credentials     Credential[]
+  createdAt       DateTime @default(now())
+}
+
+model Credential {
+  id                 String   @id @default(uuid())
+  credentialId       String   @unique // e.g. SKILL-2026-XXXXXX
+  recipientWallet    String
+  issuerId           String
+  issuer             Issuer   @relation(fields: [issuerId], references: [id])
+  skillName          String
+  issueDate          DateTime @default(now())
+  expiryDate         DateTime?
+  documentHash       String   @unique
+  documentUrl        String   // Path or URL to the certificate file
+  ipfsHash           String   // Mock IPFS CID (bafy...)
+  qrCodeUrl          String
+  status             String   @default("ACTIVE") // "ISSUED", "ACTIVE", "VERIFIED", "EXPIRED", "REVOKED"
+  blockchainTx       String?
+  blockchainNetwork  String   @default("Base")
+  aiVerifiedScore    Int      @default(0)
+  aiVerifiedDetails  String   @default("{}") // JSON string of extraction output
+  fraudRiskScore     Int      @default(0)
+  fraudRiskDetails   String   @default("{}") // JSON string of fraud detection output
+  verificationLogs   VerificationLog[]
+  createdAt          DateTime @default(now())
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  profileId   String
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  url         String?
+  githubUrl   String?
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model Experience {
+  id          String   @id @default(uuid())
+  profileId   String
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  company     String
+  role        String
+  startDate   DateTime
+  endDate     DateTime?
+  description String?
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model VerificationLog {
+  id           String     @id @default(uuid())
+  credentialId String
+  credential   Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  verifierWallet String?
+  verifiedAt   DateTime   @default(now())
+  status       String     // "SUCCESS", "FAILED"
+  ipAddress    String?
+  userAgent    String?
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
