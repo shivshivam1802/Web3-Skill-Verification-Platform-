@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AuraVerify: Web3 Skill & Certificate Verification Platform
 
-## Getting Started
+AuraVerify is a production-ready, full-stack Web3 professional network and credential verification platform. It allows universities, academies, bootcamps, and employers to issue, store, revoke, and inspect tamper-proof digital certificates and skills using blockchain technology and AI verification.
 
-First, run the development server:
+---
 
+## 🌟 Key Features
+
+1. **Decentralized Professional Identity:** Profile dashboards for professionals to list verified skills, GitHub projects, and work experience alongside on-chain certificate hashes.
+2. **AI Certificate Parsing & OCR:** Automated OCR visual analysis that detects tampering risk, font inconsistencies, filename alerts, and candidate name mismatches.
+3. **Smart Contract Registry:** On-chain `CredentialRegistry.sol` Solidity contract mapping cryptographic certificate hashes and IPFS CIDs to state addresses with instant revocation controls.
+4. **Developer Role Switcher Console:** An interactive wallet toolbar to toggle profiles (Student, Issuer, Employer, Admin) out-of-the-box without gas tokens or browser extensions.
+5. **Dynamic QR Codes & Public Search:** Individual certificate verification pages (with clickable IPFS CIDs and transaction hashes) reachable via scannable QR codes.
+6. **Bulk CSV Credential Issuance:** Institutional uploads that batch-process credential deployments locally in loops.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS
+- **Smart Contracts:** Solidity, Hardhat, Ethers.js
+- **Database:** Prisma ORM, SQLite (`dev.db` for zero-setup local dev)
+- **AI Engine:** Mock visual OCR heuristic parsing engine (swappable with vision endpoints)
+- **Decentralized Storage:** Local simulated IPFS directory (`public/ipfs/`)
+
+---
+
+## 🚀 Local Development Setup
+
+### 1. Installation
+Clone the repository and install all packages:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure Environment
+A `.env` file has been preconfigured. You can modify it or review `.env.example`:
+```ini
+DATABASE_URL="file:./dev.db"
+NEXT_PUBLIC_BLOCKCHAIN_NETWORK="Base"
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Setup SQLite Database & Seed Data
+Initialize the database schemas and populate the demo data (includes student profile, verified skills, and demo credentials):
+```bash
+npx prisma generate
+npx prisma db push
+npx prisma db seed
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 4. Run Smart Contract Tests
+Ensure Solidity contracts are verified:
+```bash
+npx hardhat test
+```
 
-## Learn More
+### 5. Launch the Server
+Start the development server:
+```bash
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) to view the application.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📖 Smart Contract Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The core registry uses `CredentialRegistry.sol` (with OpenZeppelin `Ownable` libraries):
+- `issueCredential()`: Issues a unique certificate. Checks that the ID does not already exist, binds the hash, IPFS CID, and recipient address, and registers status as `ACTIVE`.
+- `revokeCredential()`: Allows the original issuer to revoke a credential on-chain, rendering it invalid.
+- `isCredentialValid()`: Cryptographically validates the certificate structure and checks whether the current timestamp exceeds the optional expiry date.
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## ⚖️ Important Product Rule
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Blockchain Authenticity vs. Real-World Authenticity**
+
+AuraVerify distinguishes between these two concepts:
+- **Blockchain Authenticity:** Proves that a credential was issued by a specific wallet address and has not been altered after issuance.
+- **Real-World Authenticity:** Relies on the trust weight of the Issuer wallet. An immutable record is only as good as the truthfulness of the signer. Therefore, the platform features a verified issuer registry approved by the Admin Dashboard.
